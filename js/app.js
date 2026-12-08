@@ -64,20 +64,24 @@
 
   /* ---------- tampilan ---------- */
   const V = {};
+  // Setelah cerita jadi, isian tab Ide masuk ke draf agar cerita yang sudah jadi tidak berubah.
+  const isian = () => (P.cerita ? (P.draf = P.draf || (P.contoh ? AD.briefBaru() : { ...P.brief })) : P.brief);
   V.ide = () => {
-    const b = P.brief, beku = P.cerita ? 'disabled' : '';
-    return `<div class="kartu">
+    const b = isian(), c = P.cerita;
+    const tombol = c ? `<button class="btn utama" data-a="dariIde">Buat cerita baru dari ide ini</button>${P.contoh ? '' : `<button class="btn" data-a="tab" data-t="cerita">Buka cerita "${esc(c.judul)}"</button>`}`
+      : '<button class="btn utama" data-a="tab" data-t="cerita">Lanjut ke Cerita</button><button class="btn" data-a="contoh">Lihat contoh</button>';
+    return `${c && !P.contoh ? `<p class="pengantar">Proyek ini sudah berisi cerita "${esc(c.judul)}". Perubahan di sini dipakai untuk cerita baru, cerita lama tetap tersimpan.</p>` : ''}<div class="kartu">
       <label>Ide cerita<textarea data-b="ide" rows="4" placeholder="Contoh: seorang kurir ternyata anak kandung pemilik perusahaan yang memecatnya">${esc(b.ide)}</textarea></label>
       <div class="kolom"><label>Genre<select data-b="genre">${pilihan(AD.GENRE.map((x) => [x, x]), b.genre)}</select></label>
       <label>Gaya gambar<select data-b="gaya">${pilihan(AD.GAYA.map((x, i) => [i, x[0]]), b.gaya)}</select></label>
       <label>Bentuk layar<select data-b="rasio">${pilihan([['9:16', 'Tegak 9:16 (TikTok, Shorts)'], ['16:9', 'Mendatar 16:9']], b.rasio)}</select></label>
       <label>Bahasa dialog<select data-b="bahasa">${pilihan(AD.BAHASA.map((x) => [x[0], x[0]]), b.bahasa)}</select></label></div>
-      <div class="kolom tiga"><label>Jumlah episode<input type="number" min="1" max="100" data-b="episode" value="${b.episode}" ${beku}></label>
-      <label>Klip per episode<input type="number" min="1" max="40" data-b="klip" value="${b.klip}" ${beku}></label>
-      <label>Detik per klip<select data-b="detik" ${beku}>${pilihan([[4, '4'], [6, '6'], [8, '8'], [10, '10']], b.detik)}</select></label></div>
+      <div class="kolom tiga"><label>Jumlah episode<input type="number" min="1" max="100" data-b="episode" value="${b.episode}"></label>
+      <label>Klip per episode<input type="number" min="1" max="40" data-b="klip" value="${b.klip}"></label>
+      <label>Detik per klip<select data-b="detik">${pilihan([[4, '4'], [6, '6'], [8, '8'], [10, '10']], b.detik)}</select></label></div>
       <p class="info" id="hitung">${teksHitung(b)}</p>
       <label>Catatan (boleh kosong)<textarea data-b="catatan" rows="2" placeholder="Contoh: lokasi di Malang, akhir bahagia">${esc(b.catatan)}</textarea></label>
-      <div class="aksi"><button class="btn utama" data-a="tab" data-t="cerita">Lanjut ke Cerita</button><button class="btn" data-a="contoh">Lihat contoh</button></div></div>`;
+      <div class="aksi">${tombol}</div></div>`;
   };
 
   // Pekerjaan menulis berikutnya: cerita dulu, lalu storyboard per episode.
@@ -90,8 +94,9 @@
     return null;
   }
   V.cerita = () => {
+    if (!P.cerita && !P.brief.ide.trim()) return '<div class="kartu tengah"><p>Isi ide cerita dulu.</p><button class="btn utama" data-a="tab" data-t="ide">Buka Ide</button></div>';
     const l = langkah(), c = P.cerita, key = localStorage.getItem('ad_key') || '';
-    let atas = '';
+    let atas = c ? '' : `<div class="kartu"><h2>Ide Anda</h2><p>${esc(P.brief.ide)}</p></div>`;
     if (c) {
       const t = P.brief.klip * c.episode.length, n = c.episode.reduce((s, e) => s + e.klip.length, 0);
       atas = `<div class="kartu"><h2>${esc(c.judul)}</h2><p>${esc(c.sinopsis)}</p><progress max="${t}" value="${n}"></progress><p class="info">${n} dari ${t} klip sudah ditulis.</p></div>`;
@@ -163,9 +168,9 @@
   function gambarUlang() {
     const buka = new Set($$('details.klip[open]').map((d) => d.dataset.klip)), y = scrollY, jw = $('#jawaban') ? $('#jawaban').value : '';
     $('#tabs').innerHTML = TAB.map(([k, t]) => `<button data-a="tab" data-t="${k}" ${k === tab ? 'class="on" aria-current="page"' : ''}>${t}</button>`).join('');
-    $('#proyek').innerHTML = pilihan(semua.map((p) => [p.id, p.cerita ? p.cerita.judul : p.brief.ide.slice(0, 40) || 'Proyek baru']), P.id);
+    $('#proyek').innerHTML = pilihan(semua.map((p) => [p.id, p.cerita ? (p.contoh ? 'Contoh: ' : '') + p.cerita.judul : p.brief.ide.slice(0, 40) || 'Proyek baru']), P.id);
     $('#proyek').disabled = !!jalan;
-    $('#isi').innerHTML = V[tab]();
+    $('#isi').innerHTML = (P.contoh ? '<div class="kartu contoh"><span>Ini hanya <b>contoh</b>, bukan cerita Anda.</span><button class="btn utama kecil" data-a="tutupContoh">Buat cerita sendiri</button></div>' : '') + V[tab]();
     $$('details.klip').forEach((d) => { if (buka.has(d.dataset.klip)) { d.open = true; isiDetail(d); } });
     if ($('#jawaban')) $('#jawaban').value = jw;
     scrollTo(0, y);
@@ -315,7 +320,25 @@
         pesan(m + (h.putus ? ' Jawabannya terpotong, sisanya diminta di prompt berikutnya.' : ''));
       } catch (e) { pesan(e.message); }
     },
-    contoh: async () => { if (sibukNulis()) return; await tambah(AD.contoh()); pindah('storyboard'); },
+    contoh: async () => {
+      if (sibukNulis()) return;
+      const ada = semua.find((p) => p.contoh);
+      if (ada) await pakai(ada); else await tambah(Object.assign(AD.contoh(), { contoh: true }));
+      pindah('storyboard');
+    },
+    tutupContoh: async () => {
+      if (sibukNulis()) return;
+      if (P.draf && P.draf.ide.trim()) return pindah('ide'); // ide yang sudah diketik jangan hilang
+      const p = [...semua].reverse().find((x) => !x.cerita);
+      if (p) await pakai(p); else await tambah(AD.proyekBaru());
+      pindah('ide');
+    },
+    dariIde: async () => {
+      if (sibukNulis()) return;
+      if (!isian().ide.trim()) return pesan('Isi ide cerita dulu.');
+      const p = AD.proyekBaru(); p.brief = { ...isian() }; delete P.draf;
+      await tambah(p); pindah('cerita');
+    },
     baru: async () => { if (sibukNulis()) return; await tambah(AD.proyekBaru()); pindah('ide'); },
     hapusEp: async () => {
       if (sibukNulis()) return;
@@ -329,15 +352,15 @@
       clearTimeout(tunda);
       const id = P.id; semua = semua.filter((p) => p.id !== id);
       await tx('proyek', 'readwrite', (s) => s.delete(id)); await tx('gambar', 'readwrite', (s) => s.delete(rentang(id)));
-      if (!semua.length) semua.push(AD.proyekBaru());
-      await pakai(semua[0]); pindah('ide');
+      if (!semua.some((p) => !p.contoh)) semua.push(AD.proyekBaru());
+      await pakai(semua.find((p) => !p.contoh)); pindah('ide');
     },
   };
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a](b.dataset); });
   document.addEventListener('toggle', (e) => { if (e.target.matches('details.klip')) isiDetail(e.target); }, true);
   document.addEventListener('input', (e) => {
     const k = e.target.dataset.b; if (!k) return;
-    const b = P.brief, n = { episode: [1, 100], klip: [1, 40], detik: [4, 10] }[k];
+    const b = isian(), n = { episode: [1, 100], klip: [1, 40], detik: [4, 10] }[k];
     b[k] = n ? Math.min(n[1], Math.max(n[0], Math.round(+e.target.value) || n[0])) : k === 'gaya' ? +e.target.value : e.target.value;
     if (n) $('#hitung').textContent = teksHitung(b);
     simpanNanti();
@@ -346,7 +369,7 @@
     const t = e.target;
     if (t.id === 'proyek') { await pakai(semua.find((p) => p.id === t.value)); pindah(P.cerita ? 'storyboard' : 'ide'); }
     else if (t.id === 'pilihEp') { epNo = +t.value; gambarUlang(); }
-    else if (t.dataset.b && t.type === 'number') t.value = P.brief[t.dataset.b];
+    else if (t.dataset.b && t.type === 'number') t.value = isian()[t.dataset.b];
     else if ('up' in t.dataset) { const s = t.closest('.slot'); if (t.files[0]) isiGambar(s.dataset.jenis, s.dataset.id, t.files[0]); }
     else if (t.dataset.cek === 'ringkas') { ringkas = t.checked; gambarUlang(); }
     else if (t.dataset.cek === 'video') { objek('klip|' + t.dataset.id).selesai.video = t.checked; simpanNanti(); gambarUlang(); }
@@ -366,9 +389,20 @@
   (async () => {
     try { db = await bukaDb(); } catch (e) { $('#isi').innerHTML = '<div class="kartu">Browser ini menolak penyimpanan. Matikan mode penyamaran lalu buka lagi.</div>'; return; }
     semua = (await tx('proyek', 'readonly', (s) => s.getAll())).sort((a, b) => a.dibuat - b.dibuat);
-    if (!semua.length) semua.push(AD.proyekBaru());
-    await pakai(semua.find((p) => p.id === localStorage.getItem('ad_kini')) || semua[0]);
-    pindah(P.cerita ? 'storyboard' : 'ide');
+    // Versi pertama menyimpan contoh sebagai proyek biasa: tandai, dan selamatkan ide yang diketik di dalamnya.
+    const asli = AD.contoh();
+    for (const p of semua) {
+      if (p.contoh || !p.cerita || p.cerita.judul !== asli.cerita.judul || p.cerita.tokoh[0].nama !== 'Raka') continue;
+      p.contoh = true;
+      if (p.brief.ide.trim() !== asli.brief.ide) p.draf = { ...AD.briefBaru(), ide: p.brief.ide, genre: p.brief.genre, gaya: p.brief.gaya, rasio: p.brief.rasio, bahasa: p.brief.bahasa, catatan: p.brief.catatan };
+      p.brief = asli.brief;
+      await simpan(p);
+    }
+    if (!semua.some((p) => !p.contoh)) semua.push(AD.proyekBaru());
+    const selamat = semua.find((p) => p.id === localStorage.getItem('ad_kini') && p.contoh && p.draf && p.draf.ide.trim());
+    const kini = semua.find((p) => p.id === localStorage.getItem('ad_kini') && !p.contoh);
+    await pakai(selamat || kini || semua.find((p) => !p.contoh));
+    pindah(P.cerita && !P.contoh ? 'storyboard' : 'ide');
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
     if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js');
   })();

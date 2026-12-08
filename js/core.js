@@ -34,7 +34,7 @@
     return `You are a showrunner, character designer and production designer for a vertical short-drama series.
 
 BRIEF
-- Idea: ${b.ide || '(invent an original, gripping idea)'}
+- Author's idea: ${b.ide || '(invent an original, gripping idea)'}
 - Genre: ${b.genre}
 - Visual style: ${AD.gayaEn(b)}
 - Frame: ${AD.rasioEn(b)}
@@ -45,6 +45,8 @@ TASK
 Write the story bible: title, characters, locations and the outline of all ${b.episode} episodes. No clip details yet.
 
 RULES
+- The author's idea above is the law. Keep every name, power, rule, world and ending it states; the named hero is the main character. Add details, never replace or ignore any part of it.
+- Invent names only for people the author did not name.
 - Strong hook in episode 1. Every episode ends on a cliffhanger that the next episode answers.
 - Keep a small cast (2-6 characters) and few reusable locations (3-8). All characters shown on screen are adults unless the author says otherwise.
 - Characters must be easy to tell apart by silhouette, hair and main outfit color.
@@ -90,7 +92,9 @@ Only one valid JSON code block, no other text:
     });
     const lalu = ep.klip.filter((k) => k.no < dari).map((k) => `- Clip ${k.no} [${k.lokasi}; ${k.pemain.map((x) => x.id).join(', ')}]: ${k.ringkasan}${k.dialog.length ? ' Dialogue: ' + k.dialog.map((d) => d.id + ': "' + d.teks + '"').join(' ') : ''} Ends: ${k.akhir}`).join('\n');
     const kata = Math.floor(b.detik * KATA_PER_DETIK);
-    return `You are the director and storyboard artist of this short-drama series. Approved story bible:
+    return `You are the director and storyboard artist of this short-drama series. Author's original idea (stay faithful to it): ${b.ide}
+
+Approved story bible:
 ${bible}
 
 TASK

@@ -1,5 +1,5 @@
 // Amajing Drama service worker — ganti CACHE_NAME setiap rilis
-const CACHE_NAME = 'amajing-drama-v1';
+const CACHE_NAME = 'amajing-drama-v2';
 const SHELL = [
   './', './index.html', './style.css', './manifest.json',
   './js/core.js', './js/sample.js', './js/app.js',
